@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculateur de Delays - Prestation Audio</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              bg: '#0F172A',     // Slate 900
+              card: '#1E293B',   // Slate 800
+              accent: '#10B981', // Emerald 500
+              accentLight: '#34D399',
+              warning: '#F59E0B',// Amber 500
+              danger: '#EF4444',  // Red 500
+              border: '#334155'  // Slate 700
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Google Fonts - Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Custom scrollbar for sleeker look */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0F172A;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="bg-brand-bg text-slate-100 min-h-screen flex flex-col selection:bg-brand-accent selection:text-brand-bg">
+
+  <!-- Header -->
+  <header class="border-b border-brand-border bg-slate-900/80 backdrop-blur-md sticky top-0 z-50 px-4 py-3 sm:px-6">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <!-- Brand Icon -->
+        <div class="p-2.5 bg-brand-accent/10 rounded-xl border border-brand-accent/30 text-brand-accent">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 12v.01M12 15v.01" />
+            <circle cx="12" cy="12" r="9" stroke="currentColor" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h8" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
+            System Align <span class="text-xs bg-brand-accent/20 text-brand-accent px-2 py-0.5 rounded-full font-semibold uppercase tracking-wider">Presta v1.5</span>
+          </h1>
+          <p class="text-xs text-slate-400">Calculateur de delay & alignement de phase en temps réel</p>
+        </div>
+      </div>
+
+      <!-- Quick environmental display -->
+      <div class="flex items-center gap-4 bg-slate-800/60 p-2 rounded-xl border border-brand-border px-4 py-2 text-xs sm:text-sm">
+        <div class="flex items-center gap-1">
+          <span class="text-slate-400">Vitesse du son :</span>
+          <span id="speedDisplay" class="font-bold text-brand-accent mono">343,4 m/s</span>
+        </div>
+        <div class="h-4 w-px bg-brand-border"></div>
+        <div class="flex items-center gap-1">
+          <span class="text-slate-400">Réf active :</span>
+          <span id="globalRefDisplay" class="font-semibold text-white truncate max-w-[120px]">Système Principal</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+
+    <!-- Grid Configuration Globale & Stage view -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      
+      <!-- Panel de configuration -->
+      <div class="bg-brand-card rounded-2xl border border-brand-border p-5 lg:col-span-1 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center gap-2 pb-4 mb-4 border-b border-brand-border">
+            <svg class="w-5 h-5 text-brand-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <h2 class="font-bold text-white text-base">Paramètres Généraux</h2>
+          </div>
+
+          <!-- Température -->
+          <div class="space-y-2 mb-5">
+            <div class="flex justify-between items-center text-sm">
+              <label for="tempInput" class="text-slate-300 font-medium">Température de l'air</label>
+              <span id="tempVal" class="font-bold text-brand-accent bg-brand-accent/10 px-2 py-0.5 rounded mono text-xs">20 °C</span>
+            </div>
+            <input type="range" id="tempInput" min="-10" max="45" value="20" step="1" 
+                   class="w-full h-2 bg-slate-900 rounded-lg appearance-none cursor-pointer accent-brand-accent">
+            <p class="text-[10px] text-slate-400">La température modifie la vitesse du son. Indispensable pour la précision.</p>
+          </div>
+
+          <!-- Unité de mesure -->
+          <div class="mb-5">
+            <span class="block text-sm text-slate-300 font-medium mb-2">Unité de distance</span>
+            <div class="grid grid-cols-2 gap-2 bg-slate-900 p-1 rounded-xl border border-brand-border">
+              <button onclick="setUnit('m')" id="unitBtnM" class="py-1.5 text-xs font-semibold rounded-lg transition-all text-white bg-brand-card shadow-sm border border-brand-border">Mètres (m)</button>
+              <button onclick="setUnit('ft')" id="unitBtnFt" class="py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-400 hover:text-white">Pieds (ft)</button>
+            </div>
+          </div>
+
+          <!-- Fréquence d'échantillonnage console -->
+          <div>
+            <span class="block text-sm text-slate-300 font-medium mb-2">Résolution console (Samples)</span>
+            <div class="grid grid-cols-2 gap-2 bg-slate-900 p-1 rounded-xl border border-brand-border">
+              <button onclick="setSampleRate(48000)" id="srBtn48" class="py-1.5 text-xs font-semibold rounded-lg transition-all text-white bg-brand-card shadow-sm border border-brand-border">48 kHz</button>
+              <button onclick="setSampleRate(96000)" id="srBtn96" class="py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-400 hover:text-white">96 kHz</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-4 mt-6 border-t border-brand-border">
+          <button onclick="resetDefaults()" class="w-full py-2 bg-slate-900 hover:bg-slate-950 text-slate-400 hover:text-white rounded-xl text-xs font-medium transition-all flex items-center justify-center gap-1 border border-brand-border/60">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 00-3.7-3.7 48.656 48.656 0 00-7.324 0 4.006 4.006 0 00-3.7 3.7C4.717 9.547 4.671 10.768 4.671 12H1.5L5 15.5l3.5-3.5H5.671c0-1.127.04-2.241.117-3.342a2.503 2.503 0 012.311-2.311 47.16 47.16 0 017.024 0 2.503 2.503 0 012.311 2.311c.078 1.1.117 2.215.117 3.342h-3.172l3.5 3.5 3.5-3.5h-3.172z" />
+            </svg>
+            Réinitialiser l'application
+          </button>
+        </div>
+      </div>
+
+      <!-- Stage Visualizer (Représentation de la scène pour mieux se projeter) -->
+      <div class="bg-brand-card rounded-2xl border border-brand-border p-5 lg:col-span-2 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between pb-4 mb-4 border-b border-brand-border">
+            <div class="flex items-center gap-2">
+              <svg class="w-5 h-5 text-brand-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+              </svg>
+              <h2 class="font-bold text-white text-base">Vue d'ensemble Acoustique</h2>
+            </div>
+            <span class="text-[10px] bg-slate-900 border border-brand-border px-2.5 py-1 rounded-md text-slate-400">Aperçu dynamique</span>
+          </div>
+
+          <div class="relative bg-slate-950 rounded-xl h-44 border border-brand-border overflow-hidden flex items-center justify-center p-4">
+            <!-- Background grids -->
+            <div class="absolute inset-0 grid grid-cols-8 grid-rows-4 opacity-5">
+              <div class="border-r border-b border-white"></div><div class="border-r border-b border-white"></div><div class="border-r border-b border-white"></div><div class="border-r border-b border-white"></div><div class="border-r border-b border-white"></div><div class="border-r border-b border-white"></div><div class="border-r border-b border-white"></div><div class="border-b border-white"></div>
+              <div class="border-r border-b border-white"></div><div class="border-r border-b border-white"></div><div class="border-r border-b border-white"></div><div class="border-r border-b border-white"></div><div class="border-r border-b border-white"></div><div class="border-r border-b border-white"></div><div class="border-r border-b border-white"></div><div class="border-b border-white"></div>
+              <div class="border-r border-b border-white"></div><div class="border-r border-b border-white"></div><div class="border-r border-b border-white"></div><div class="border-r border-b border-white"></div><div class="border-r border-b border-white"></div><div class="border-r border-b border-white"></div><div class="border-r border-b border-white"></div><div class="border-b border-white"></div>
+              <div class="border-r border-white"></div><div class="border-r border-white"></div><div class="border-r border-white"></div><div class="border-r border-white"></div><div class="border-r border-white"></div><div class="border-r border-white"></div><div class="border-r border-white"></div><div></div>
+            </div>
+
+            <!-- Stage marker -->
+            <div class="absolute top-0 inset-x-0 h-4 bg-slate-900 border-b border-brand-border flex items-center justify-center">
+              <span class="text-[8px] uppercase tracking-widest font-bold text-slate-500">SCÈNE (ALIGNEMENT RELATIF)</span>
+            </div>
+
+            <!-- Speakers container on "Stage View" -->
+            <div id="visualizerSpeakers" class="w-full flex items-center justify-around relative h-full mt-4">
+              <!-- Dynamically populated speaker dots with waves -->
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 text-xs text-slate-400 bg-slate-900/60 p-3 rounded-lg border border-brand-border/40 leading-relaxed">
+          💡 <span class="font-medium text-slate-300">Règle de calage :</span> Définis ton système de référence temporelle (ex: les Subs ou la Face principale). Toutes les autres enceintes ajusteront automatiquement leur délai pour s'aligner sur cette référence acoustique.
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Add Speaker Presets -->
+    <div class="bg-brand-card rounded-2xl border border-brand-border p-5">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h3 class="font-bold text-white text-base">Ajouter une ligne de diffusion</h3>
+          <p class="text-xs text-slate-400">Utilise un raccourci de presets pour aller plus vite ou crée une enceinte personnalisée.</p>
+        </div>
+        
+        <!-- Presets Buttons -->
+        <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+          <button onclick="addSpeakerPreset('Subwoofers', 'sub')" class="px-3 py-2 bg-slate-900 hover:bg-slate-950 text-slate-300 hover:text-white border border-brand-border rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all">
+            <span class="w-2 h-2 rounded-full bg-orange-500"></span> + Sub
+          </button>
+          <button onclick="addSpeakerPreset('Frontfills', 'frontfill')" class="px-3 py-2 bg-slate-900 hover:bg-slate-950 text-slate-300 hover:text-white border border-brand-border rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all">
+            <span class="w-2 h-2 rounded-full bg-cyan-500"></span> + Frontfill
+          </button>
+          <button onclick="addSpeakerPreset('Outfills', 'outfill')" class="px-3 py-2 bg-slate-900 hover:bg-slate-950 text-slate-300 hover:text-white border border-brand-border rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all">
+            <span class="w-2 h-2 rounded-full bg-purple-500"></span> + Outfill
+          </button>
+          <button onclick="addSpeakerPreset('Tour de Delay 1', 'delay')" class="px-3 py-2 bg-slate-900 hover:bg-slate-950 text-slate-300 hover:text-white border border-brand-border rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all">
+            <span class="w-2 h-2 rounded-full bg-pink-500"></span> + Delay Tower
+          </button>
+          <button onclick="addSpeakerPreset('Enceinte Custom', 'custom')" class="px-3 py-2 bg-brand-accent/20 hover:bg-brand-accent/30 text-brand-accentLight border border-brand-accent/30 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ml-auto sm:ml-0">
+            <span>+</span> Enceinte Perso
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Speakers Section -->
+    <div class="space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-white text-lg flex items-center gap-2">
+          Vos Lignes de Diffusion <span id="speakersCount" class="text-sm font-semibold bg-brand-border text-slate-300 px-2.5 py-0.5 rounded-full">0</span>
+        </h2>
+        <div id="noSpeakersWarning" class="hidden text-xs text-brand-warning animate-pulse">Aucune enceinte enregistrée</div>
+      </div>
+
+      <!-- Speakers Cards Container -->
+      <div id="speakersContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Dynamically populated speaker cards -->
+      </div>
+    </div>
+
+    <!-- Interactive Help Section Accordion -->
+    <div class="bg-brand-card rounded-2xl border border-brand-border p-6 mt-8">
+      <div class="flex items-center gap-2 pb-4 mb-4 border-b border-brand-border">
+        <svg class="w-5 h-5 text-brand-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+        <h2 class="font-bold text-white text-base">Guide Pratique de Calage Acoustique</h2>
+      </div>
+
+      <div class="space-y-3">
+        
+        <!-- Accordion Item 1: Haas Effect -->
+        <div class="border border-brand-border/60 rounded-xl overflow-hidden bg-slate-900/40">
+          <button onclick="toggleHelp('haas')" class="w-full flex items-center justify-between p-4 text-left font-semibold text-white hover:bg-slate-900/80 transition-all text-sm sm:text-base">
+            <span class="flex items-center gap-2">
+              <span class="w-1.5 h-1.5 rounded-full bg-brand-accent"></span>
+              L'Effet Haas (Loi de Précédence) — Comment et pourquoi l'utiliser ?
+            </span>
+            <svg id="help-icon-haas" class="w-4 h-4 text-slate-400 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div id="help-content-haas" class="hidden p-4 pt-0 border-t border-brand-border/40 text-xs sm:text-sm text-slate-300 space-y-3 leading-relaxed">
+            <p>
+              L'<strong>Effet Haas</strong> (ou loi du premier front d'onde) stipule que si deux signaux acoustiques similaires parviennent à un auditeur avec un décalage temporel compris entre <strong>5 ms et 30 ms</strong>, notre cerveau va localiser la source du son sur le <strong>premier signal qui arrive</strong>, même si le second signal est légèrement plus fort (jusqu'à +10 dB).
+            </p>
+            <div class="bg-brand-bg/50 p-3 rounded-lg border border-brand-border/40">
+              <p class="font-bold text-white mb-1">Méthode concrète pour tes Frontfills :</p>
+              <p class="mb-2">Imaginons que tes frontfills soient posés au bord de la scène à 3,5 mètres devant la face. Si tu appliques uniquement le delay physique théorique, le son arrivera en même temps. L'auditeur aura l'impression que la voix sort de ses pieds (du frontfill).</p>
+              <ol class="list-decimal list-inside space-y-1 text-slate-400">
+                <li>Mesure la distance relative de ton frontfill par rapport à la face (par exemple 3,5 m).</li>
+                <li>Applique cette distance dans l'application pour calculer le delay physique de base (dans ce cas : environ 10,2 ms).</li>
+                <li>Ajoute volontairement un <strong>offset Haas de 5 à 10 ms</strong> dans le champ Haas de l'enceinte sur l'application.</li>
+                <li>Le son de la face principale arrivera donc quelques millisecondes <em>avant</em> celui du frontfill à l'oreille de ton public.</li>
+                <li><strong>Résultat :</strong> Le cerveau localise l'artiste directement sur la scène (grâce au son de la face arrivé en premier), mais le spectateur profite de l'énergie et de la clarté du frontfill juste devant lui.</li>
+              </ol>
+            </div>
+            <p class="text-slate-400 text-xs">⚠️ <em>Attention : Ne dépasse pas 30 ms de décalage total, sinon notre cerveau commence à percevoir deux sons distincts (un écho désagréable) et perd l'effet de fusion.</em></p>
+          </div>
+        </div>
+
+        <!-- Accordion Item 5: Reference change feature (NEW) -->
+        <div class="border border-brand-border/60 rounded-xl overflow-hidden bg-slate-900/40">
+          <button onclick="toggleHelp('reference')" class="w-full flex items-center justify-between p-4 text-left font-semibold text-white hover:bg-slate-900/80 transition-all text-sm sm:text-base">
+            <span class="flex items-center gap-2">
+              <span class="w-1.5 h-1.5 rounded-full bg-brand-accent"></span>
+              Comment fonctionne le changement de Référence Temporelle ?
+            </span>
+            <svg id="help-icon-reference" class="w-4 h-4 text-slate-400 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div id="help-content-reference" class="hidden p-4 pt-0 border-t border-brand-border/40 text-xs sm:text-sm text-slate-300 space-y-3 leading-relaxed">
+            <p>
+              Par défaut, la face principale (généralement placée à 0 m) sert de point zéro (Référence). Cependant, en prestation, il est fréquent de vouloir caler tout son système sur un autre élément fixe (les Subs posés au sol devant la scène, par exemple).
+            </p>
+            <div class="bg-brand-bg/50 p-3 rounded-lg border border-brand-border/40 space-y-2">
+              <p class="font-bold text-white">Scénarios de calage :</p>
+              <ul class="list-disc list-inside space-y-1 text-slate-400">
+                <li><strong class="text-white">L'enceinte est en aval (devant la référence) :</strong> Si tu sélectionnes la Face (0 m) comme référence et que tes Subs sont à 1,5 m de distance, les Subs sont plus proches du public. L'application calcule un délai positif pour "retenir" le son des Subs le temps que le son de la Face arrive à leur niveau.</li>
+                <li><strong class="text-brand-warning font-semibold">L'enceinte est en amont (derrière la référence) :</strong> Si tu définis tes Subs (à 1,5 m) comme Référence active, ta Face (à 0 m) se retrouve physiquement en arrière. Comme on ne peut pas appliquer un delay "négatif" (jouer le son dans le futur), l'application te prévient avec une alerte jaune : <em>« En amont de la référence »</em>. Elle te donne précisément le delay à appliquer sur ton enceinte de référence pour rattraper l'écart physique.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Accordion Item 2: Phase Alignment -->
+        <div class="border border-brand-border/60 rounded-xl overflow-hidden bg-slate-900/40">
+          <button onclick="toggleHelp('phase')" class="w-full flex items-center justify-between p-4 text-left font-semibold text-white hover:bg-slate-900/80 transition-all text-sm sm:text-base">
+            <span class="flex items-center gap-2">
+              <span class="w-1.5 h-1.5 rounded-full bg-orange-500"></span>
+              Interpréter l'Aide de Phase (Subs vs Têtes)
+            </span>
+            <svg id="help-icon-phase" class="w-4 h-4 text-slate-400 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div id="help-content-phase" class="hidden p-4 pt-0 border-t border-brand-border/40 text-xs sm:text-sm text-slate-300 space-y-3 leading-relaxed">
+            <p>
+              Au point de raccord (fréquence de cross-over) entre tes Subs et tes têtes (souvent autour de 80 Hz ou 100 Hz), les deux sources émettent simultanément. Si leurs ondes arrivent déphasées, elles vont s'annuler au lieu de s'additionner, ce qui détruit ton impact et la dynamique de ton bas du spectre.
+            </p>
+            <div class="bg-brand-bg/50 p-3 rounded-lg border border-brand-border/40 space-y-2">
+              <p class="font-bold text-white">Comment lire les valeurs calculées par l'application :</p>
+              <ul class="list-disc list-inside space-y-1 text-slate-400">
+                <li><strong class="text-brand-accent font-semibold">Proche de 0° ou 360° :</strong> Tes deux sources sont parfaitement en phase à cette fréquence. C'est l'addition acoustique maximale (+6 dB).</li>
+                <li><strong class="text-brand-warning font-semibold">Autour de 180° :</strong> Tes sources sont en opposition de phase complète. Le creux acoustique est maximal.</li>
+                <li><strong class="text-white font-semibold">L'outil d'inversion (Ø) :</strong> Si ton déphasage théorique tourne autour de 180° (de 120° à 240°), clique sur le bouton <strong>"Ø Inversée"</strong> sur la carte de l'enceinte concernée (ou sur ta console). Le calculateur réajustera la phase instantanément de 180°, te ramenant ainsi très proche d'un couplage parfait !</li>
+              </ul>
+            </div>
+            <p class="text-slate-400 text-xs">💡 <em>Rappel de terrain : Rien ne remplace une mesure au micro (Smaart ou autre), mais ce calcul théorique te donne un excellent point de départ pour dégrossir ton système en quelques secondes avant que la salle ne se remplisse.</em></p>
+          </div>
+        </div>
+
+        <!-- Accordion Item 3: Speed & Temperature -->
+        <div class="border border-brand-border/60 rounded-xl overflow-hidden bg-slate-900/40">
+          <button onclick="toggleHelp('temp')" class="w-full flex items-center justify-between p-4 text-left font-semibold text-white hover:bg-slate-900/80 transition-all text-sm sm:text-base">
+            <span class="flex items-center gap-2">
+              <span class="w-1.5 h-1.5 rounded-full bg-cyan-500"></span>
+              Pourquoi la température est-elle cruciale en extérieur ?
+            </span>
+            <svg id="help-icon-temp" class="w-4 h-4 text-slate-400 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div id="help-content-temp" class="hidden p-4 pt-0 border-t border-brand-border/40 text-xs sm:text-sm text-slate-300 space-y-3 leading-relaxed">
+            <p>
+              La vitesse du son dans l'air sec dépend principalement de la température ambiante. La formule physique exacte utilisée par l'application est :
+            </p>
+            <div class="text-center py-2 text-brand-accent font-mono text-sm sm:text-base bg-slate-950 rounded-lg border border-brand-border/30">
+              v = 331,3 + (0,606 x T) m/s
+            </div>
+            <p>
+              Où T est la température de l'air en degrés Celsius. 
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2 text-slate-400">
+              <div class="p-2 bg-slate-950/40 border border-brand-border/30 rounded">
+                <span class="text-white font-semibold">Exemple en plein après-midi (35 °C) :</span>
+                <p>La vitesse du son est de <strong>352,5 m/s</strong>. Pour une tour de delay à 40 mètres de la scène, le delay physique nécessaire est de <strong>113,47 ms</strong>.</p>
+              </div>
+              <div class="p-2 bg-slate-950/40 border border-brand-border/30 rounded">
+                <span class="text-white font-semibold">Exemple en fin de nuit (12 °C) :</span>
+                <p>La vitesse du son descend à <strong>338,6 m/s</strong>. Pour la même tour de delay à 40 mètres, il faut désormais <strong>118,14 ms</strong>.</p>
+              </div>
+            </div>
+            <p class="font-bold text-brand-warning">L'impact concret :</p>
+            <p>
+              Près de <strong>5 ms d'écart</strong> à cause de la fraîcheur nocturne ! Si tu ne réajustes pas ton delay sur ta console entre les balances à 15h et le show à 22h, ton calage de phase au niveau de la zone de raccordement sera totalement décalé, provoquant du flou acoustique et des pertes d'énergie.
+            </p>
+          </div>
+        </div>
+
+        <!-- Accordion Item 4: Measuring tips -->
+        <div class="border border-brand-border/60 rounded-xl overflow-hidden bg-slate-900/40">
+          <button onclick="toggleHelp('mesure')" class="w-full flex items-center justify-between p-4 text-left font-semibold text-white hover:bg-slate-900/80 transition-all text-sm sm:text-base">
+            <span class="flex items-center gap-2">
+              <span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>
+              Astuces de terrain pour mesurer tes distances
+            </span>
+            <svg id="help-icon-mesure" class="w-4 h-4 text-slate-400 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div id="help-content-mesure" class="hidden p-4 pt-0 border-t border-brand-border/40 text-xs sm:text-sm text-slate-300 space-y-3 leading-relaxed">
+            <p>
+              Entrer la bonne distance est la clé d'un calage réussi. Voici comment les tech système procèdent sur le terrain :
+            </p>
+            <ul class="list-disc list-inside space-y-2 text-slate-400">
+              <li>
+                <strong class="text-white">Le télémètre Laser :</strong> C'est l'outil indispensable dans ta caisse à outils. Vise toujours le centre acoustique de l'enceinte de référence (généralement la face principale gauche/droite) depuis la zone de diffusion secondaire (au pied du frontfill ou à la structure de la tour de delay).
+              </li>
+              <li>
+                <strong class="text-white">Le décamètre physique :</strong> Idéal pour les courtes distances (Subs par rapport aux têtes, ou Frontfills). Il est moins sujet aux erreurs de visée laser sous une forte luminosité en extérieur.
+              </li>
+              <li>
+                <strong class="text-white">La méthode des pas (Dégrossissage rapide) :</strong> Un grand pas d'homme adulte équivaut à environ 1 mètre (entre 0,9 m et 1 m). Très utile en festival pour entrer une valeur à la volée quand le temps presse et que les spectateurs rentrent déjà sur le site.
+              </li>
+            </ul>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-auto border-t border-brand-border bg-slate-950 py-6 px-4">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+      <p>Calculateur de Delays - Développé pour les Ingénieurs Son & Prestataires de l'événementiel.</p>
+      <div class="flex items-center gap-1">
+        <span>Fait avec passion pour le Live Sound</span>
+        <svg class="w-3.5 h-3.5 text-brand-accent fill-current" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Notification Banner -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 ease-out pointer-events-none bg-slate-900 border border-brand-accent/50 text-slate-100 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3">
+    <span class="p-1 bg-brand-accent/20 rounded-lg text-brand-accent">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+    </span>
+    <span id="toastMessage" class="text-xs font-semibold">Configuration mise à jour !</span>
+  </div>
+
+  <script>
+    // System Constants & State
+    const STORAGE_KEY = 'sys_align_speakers_state';
+    
+    let state = {
+      temperature: 20,
+      unit: 'm', // 'm' or 'ft'
+      sampleRate: 48000,
+      referenceId: '1', // ID of the speaker serving as temporal anchor
+      speakers: []
+    };
+
+    // Default Starting Speaker Templates
+    const defaultSpeakers = [
+      { id: '1', name: 'Système Principal (Face L/R)', type: 'main', distance: 0, haas: 0, phaseInverted: false },
+      { id: '2', name: 'Subwoofers (Sub Arc)', type: 'sub', distance: 1.2, haas: 0, phaseInverted: false },
+      { id: '3', name: 'Frontfills (Marches scène)', type: 'frontfill', distance: 3.5, haas: 4, phaseInverted: false },
+      { id: '4', name: 'Tour de Delay (Rappel)', type: 'delay', distance: 22.8, haas: 12, phaseInverted: false }
+    ];
+
+    // Speed of sound calculation (in m/s) based on Temperature in Celsius
+    function getSpeedOfSound(temp) {
+      return 331.3 + 0.606 * temp;
+    }
+
+    // Convert meters to feet and vice versa
+    const M_TO_FT = 3.28084;
+    
+    // Initialize App
+    window.addEventListener('load', () => {
+      // Load saved state or use default
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          state = JSON.parse(saved);
+        } catch (e) {
+          console.error("Erreur de chargement du stockage local, retour aux valeurs par défaut", e);
+          loadDefaults();
+        }
+      } else {
+        loadDefaults();
+      }
+
+      // Hook elements
+      const tempInput = document.getElementById('tempInput');
+      tempInput.value = state.temperature;
+      
+      // Setup event listener for temperature
+      tempInput.addEventListener('input', (e) => {
+        state.temperature = parseInt(e.target.value);
+        document.getElementById('tempVal').innerText = `${state.temperature} °C`;
+        saveState();
+        render();
+      });
+
+      // Synchronize initial views
+      document.getElementById('tempVal').innerText = `${state.temperature} °C`;
+      updateUnitButtons();
+      updateSampleRateButtons();
+      render();
+    });
+
+    function loadDefaults() {
+      state.temperature = 20;
+      state.unit = 'm';
+      state.sampleRate = 48000;
+      state.referenceId = '1';
+      state.speakers = JSON.parse(JSON.stringify(defaultSpeakers));
+    }
+
+    function resetDefaults() {
+      loadDefaults();
+      document.getElementById('tempInput').value = state.temperature;
+      document.getElementById('tempVal').innerText = `${state.temperature} °C`;
+      updateUnitButtons();
+      updateSampleRateButtons();
+      saveState();
+      render();
+      showToast("Application réinitialisée avec la config par défaut !");
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMessage');
+      toastMsg.innerText = message;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+        toast.classList.remove('translate-y-0', 'opacity-100');
+      }, 3000);
+    }
+
+    // Toggle Help Sections
+    function toggleHelp(id) {
+      const content = document.getElementById(`help-content-${id}`);
+      const icon = document.getElementById(`help-icon-${id}`);
+      if (content) {
+        if (content.classList.contains('hidden')) {
+          content.classList.remove('hidden');
+          if (icon) icon.classList.add('rotate-180');
+        } else {
+          content.classList.add('hidden');
+          if (icon) icon.classList.remove('rotate-180');
+        }
+      }
+    }
+
+    // Change distance unit
+    function setUnit(u) {
+      if (state.unit === u) return;
+      
+      // Convert distances for user convenience when shifting units
+      state.speakers.forEach(sp => {
+        if (u === 'ft') {
+          sp.distance = parseFloat((sp.distance * M_TO_FT).toFixed(2));
+        } else {
+          sp.distance = parseFloat((sp.distance / M_TO_FT).toFixed(2));
+        }
+      });
+
+      state.unit = u;
+      updateUnitButtons();
+      saveState();
+      render();
+      showToast(`Unité convertie en ${u === 'm' ? 'Mètres' : 'Pieds'}`);
+    }
+
+    function updateUnitButtons() {
+      const btnM = document.getElementById('unitBtnM');
+      const btnFt = document.getElementById('unitBtnFt');
+      
+      if (state.unit === 'm') {
+        btnM.className = "py-1.5 text-xs font-semibold rounded-lg transition-all text-white bg-brand-card shadow-sm border border-brand-border";
+        btnFt.className = "py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-400 hover:text-white";
+      } else {
+        btnFt.className = "py-1.5 text-xs font-semibold rounded-lg transition-all text-white bg-brand-card shadow-sm border border-brand-border";
+        btnM.className = "py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-400 hover:text-white";
+      }
+    }
+
+    // Change sample rate
+    function setSampleRate(sr) {
+      state.sampleRate = sr;
+      updateSampleRateButtons();
+      saveState();
+      render();
+      showToast(`Résolution de calcul fixée à ${sr === 48000 ? '48' : '96'} kHz`);
+    }
+
+    function updateSampleRateButtons() {
+      const btn48 = document.getElementById('srBtn48');
+      const btn96 = document.getElementById('srBtn96');
+      
+      if (state.sampleRate === 48000) {
+        btn48.className = "py-1.5 text-xs font-semibold rounded-lg transition-all text-white bg-brand-card shadow-sm border border-brand-border";
+        btn96.className = "py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-400 hover:text-white";
+      } else {
+        btn96.className = "py-1.5 text-xs font-semibold rounded-lg transition-all text-white bg-brand-card shadow-sm border border-brand-border";
+        btn48.className = "py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-400 hover:text-white";
+      }
+    }
+
+    // Set a speaker line as the temporal reference
+    function setReference(id) {
+      state.referenceId = id;
+      const refSp = state.speakers.find(s => s.id === id);
+      const name = refSp ? refSp.name : 'Système';
+      
+      document.getElementById('globalRefDisplay').innerText = name;
+      saveState();
+      render();
+      showToast(`Référence fixée sur : ${name}`);
+    }
+
+    // Add speaker from preset
+    function addSpeakerPreset(name, type) {
+      const newSp = {
+        id: Date.now().toString(),
+        name: name,
+        type: type,
+        distance: type === 'main' ? 0 : 5, // default starting distance
+        haas: 0,
+        phaseInverted: false
+      };
+      state.speakers.push(newSp);
+      saveState();
+      render();
+      showToast(`Ligne ajoutée : ${name}`);
+    }
+
+    // Delete Speaker Line
+    function deleteSpeaker(id) {
+      const filtered = state.speakers.filter(s => s.id !== id);
+      state.speakers = filtered;
+      
+      // If deleted speaker was the reference, fall back to first remaining speaker
+      if (state.referenceId === id) {
+        state.referenceId = filtered.length > 0 ? filtered[0].id : '1';
+      }
+      
+      saveState();
+      render();
+      showToast("Ligne de diffusion supprimée.");
+    }
+
+    // Update Speaker details
+    function updateSpeakerField(id, field, value) {
+      const speaker = state.speakers.find(s => s.id === id);
+      if (speaker) {
+        if (field === 'distance' || field === 'haas') {
+          speaker[field] = parseFloat(value) || 0;
+        } else if (field === 'phaseInverted') {
+          speaker[field] = value;
+        } else {
+          speaker[field] = value;
+        }
+        saveState();
+        // Update visualizer and all card calculations in real-time
+        updateVisualizerOnly();
+        
+        // Re-calculate metrics for all cards since changing one speaker's distance 
+        // might affect others if it is the current reference speaker.
+        state.speakers.forEach(sp => {
+          calculateCardMetrics(sp.id);
+        });
+      }
+    }
+
+    // Calculate details on card only to avoid fully re-rendering the inputs (preserving cursor focus)
+    function calculateCardMetrics(id) {
+      const speaker = state.speakers.find(s => s.id === id);
+      if (!speaker) return;
+
+      const speedOfSound = getSpeedOfSound(state.temperature); // in m/s
+      
+      // Get reference speaker
+      const refSpeaker = state.speakers.find(s => s.id === state.referenceId) || state.speakers[0];
+      const refDist = refSpeaker ? (state.unit === 'ft' ? refSpeaker.distance / M_TO_FT : refSpeaker.distance) : 0;
+      
+      // Speaker current distance in meters
+      let distInMeters = state.unit === 'ft' ? speaker.distance / M_TO_FT : speaker.distance;
+      
+      // Relative distance
+      let relativeDist = distInMeters - refDist;
+      let physicalDelay = 0;
+      let isAmont = false;
+      let amontDelayMs = 0;
+
+      if (speaker.id === state.referenceId) {
+        physicalDelay = 0;
+      } else if (relativeDist >= 0) {
+        // Speaker is in front of / downstage of the reference speaker
+        physicalDelay = (relativeDist / speedOfSound) * 1000;
+      } else {
+        // Speaker is behind / upstage of the reference speaker (Physically impossible to delay negatively)
+        physicalDelay = 0;
+        isAmont = true;
+        amontDelayMs = (Math.abs(relativeDist) / speedOfSound) * 1000;
+      }
+
+      let totalDelay = physicalDelay + speaker.haas;
+
+      // Update Delay display text & status
+      const delayText = document.getElementById(`delayText-${id}`);
+      const amontWarning = document.getElementById(`amontWarning-${id}`);
+      
+      if (delayText) {
+        if (speaker.id === state.referenceId) {
+          delayText.innerHTML = `<span class="text-brand-accent">RÉFÉRENCE</span>`;
+        } else {
+          delayText.innerText = `${totalDelay.toFixed(2)} ms`;
+        }
+      }
+
+      if (amontWarning) {
+        if (isAmont) {
+          amontWarning.innerHTML = `
+            <div class="mt-2 text-[10px] text-brand-warning bg-brand-warning/10 border border-brand-warning/20 p-2 rounded-lg leading-snug">
+              ⚠️ En amont de la référence : rajoute <strong>${amontDelayMs.toFixed(2)} ms</strong> de delay sur ta référence pour les caler physiquement.
+            </div>
+          `;
+        } else {
+          amontWarning.innerHTML = '';
+        }
+      }
+
+      // Update Phase Alignment Helper degrees
+      const delayInSec = totalDelay / 1000;
+      const freqs = [63, 80, 100];
+      freqs.forEach(fq => {
+        const degEl = document.getElementById(`phase-${fq}-${id}`);
+        if (degEl) {
+          let deg = (delayInSec * fq * 360) % 360;
+          if (speaker.phaseInverted) {
+            deg = (deg + 180) % 360;
+          }
+          degEl.innerText = `${Math.round(deg)}°`;
+        }
+      });
+
+      // Update Samples equivalent
+      const samplesEl = document.getElementById(`samples-${id}`);
+      if (samplesEl) {
+        if (speaker.id === state.referenceId) {
+          samplesEl.innerText = `0 smpl`;
+        } else {
+          const samples = Math.round((totalDelay / 1000) * state.sampleRate);
+          samplesEl.innerText = `${samples} smpl`;
+        }
+      }
+    }
+
+    // Full Render Loop
+    function render() {
+      const container = document.getElementById('speakersContainer');
+      const countBadge = document.getElementById('speakersCount');
+      const warning = document.getElementById('noSpeakersWarning');
+      const speedDisplay = document.getElementById('speedDisplay');
+      
+      const c = getSpeedOfSound(state.temperature);
+      speedDisplay.innerText = `${c.toFixed(1)} m/s`;
+
+      countBadge.innerText = state.speakers.length;
+      
+      // Update global header reference name
+      const currentRefSp = state.speakers.find(s => s.id === state.referenceId);
+      document.getElementById('globalRefDisplay').innerText = currentRefSp ? currentRefSp.name : 'Aucune';
+
+      if (state.speakers.length === 0) {
+        warning.classList.remove('hidden');
+        container.innerHTML = `
+          <div class="col-span-full bg-slate-900/40 border-2 border-dashed border-brand-border rounded-2xl p-8 text-center flex flex-col items-center justify-center gap-3">
+            <div class="p-3 bg-brand-border/40 rounded-full text-slate-400">
+              <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 100-6 3 3 0 000 6z" />
+              </svg>
+            </div>
+            <div>
+              <p class="font-semibold text-slate-200">Aucun haut-parleur dans la diffusion</p>
+              <p class="text-xs text-slate-400 max-w-sm mx-auto mt-1">Ajoutez un preset d'enceintes ci-dessus pour lancer le calcul des delays de votre prestation.</p>
+            </div>
+          </div>
+        `;
+        updateVisualizerOnly();
+        return;
+      } else {
+        warning.classList.add('hidden');
+      }
+
+      // Build cards
+      let html = '';
+      state.speakers.forEach(sp => {
+        const isRef = sp.id === state.referenceId;
+        
+        // Class color based on type
+        let colorClass = 'bg-brand-accent';
+        let badgeColor = 'bg-brand-accent/20 text-brand-accentLight';
+        if (sp.type === 'sub') {
+          colorClass = 'bg-orange-500';
+          badgeColor = 'bg-orange-500/20 text-orange-400';
+        } else if (sp.type === 'frontfill') {
+          colorClass = 'bg-cyan-500';
+          badgeColor = 'bg-cyan-500/20 text-cyan-400';
+        } else if (sp.type === 'outfill') {
+          colorClass = 'bg-purple-500';
+          badgeColor = 'bg-purple-500/20 text-purple-400';
+        } else if (sp.type === 'delay') {
+          colorClass = 'bg-pink-500';
+          badgeColor = 'bg-pink-500/20 text-pink-400';
+        }
+
+        // Distinct border if it is the current reference
+        const refBorder = isRef ? 'border-brand-accent/60 shadow-lg shadow-brand-accent/5' : 'border-brand-border hover:border-slate-600';
+
+        html += `
+          <div class="bg-brand-card rounded-2xl border ${refBorder} transition-all p-5 flex flex-col justify-between gap-4 relative overflow-hidden group">
+            
+            <!-- Type indicator vertical strip -->
+            <div class="absolute left-0 top-0 bottom-0 w-1.5 ${isRef ? 'bg-brand-accent' : colorClass}"></div>
+
+            <!-- Top Header on Card -->
+            <div class="flex items-start justify-between pl-2">
+              <div class="flex-1 space-y-1">
+                <div class="flex items-center gap-2">
+                  <input type="text" value="${sp.name}" 
+                         oninput="updateSpeakerField('${sp.id}', 'name', this.value)"
+                         class="bg-transparent border-b border-transparent hover:border-slate-600 focus:border-brand-accent focus:outline-none font-bold text-white text-sm sm:text-base transition-all py-0.5 w-full pr-4">
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider ${badgeColor}">
+                    ${sp.type}
+                  </span>
+                  ${isRef ? '<span class="text-[9px] bg-brand-accent/20 border border-brand-accent/30 text-brand-accentLight font-bold px-1.5 py-0.5 rounded-md tracking-wider">RÉFÉRENCE</span>' : ''}
+                </div>
+              </div>
+              
+              <!-- Setup Reference & Delete row -->
+              <div class="flex items-center gap-1">
+                <button onclick="setReference('${sp.id}')" 
+                        title="${isRef ? 'Cette enceinte est la référence temporelle actuelle' : 'Définir comme nouvelle référence temporelle'}"
+                        class="flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold rounded-lg border transition-all ${isRef ? 'bg-brand-accent/20 border-brand-accent/40 text-brand-accentLight' : 'bg-slate-900 border-brand-border hover:border-slate-600 text-slate-400'}">
+                  <span class="w-1.5 h-1.5 rounded-full ${isRef ? 'bg-brand-accent animate-ping' : 'bg-slate-500'}"></span>
+                  ${isRef ? 'Réf active' : 'Définir Réf'}
+                </button>
+                <button onclick="deleteSpeaker('${sp.id}')" class="text-slate-500 hover:text-brand-danger p-1 rounded-lg hover:bg-brand-danger/10 transition-all">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Main Card Input Sliders and Values -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-2">
+              <!-- Distance relative to the main stage structure -->
+              <div class="space-y-1">
+                <div class="flex justify-between items-center">
+                  <label class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Distance scène / origine</label>
+                  <span class="text-xs font-semibold text-slate-300 mono">${sp.distance} ${state.unit}</span>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-900 p-2 rounded-xl border border-brand-border">
+                  <input type="number" step="0.1" min="0" max="150" value="${sp.distance}" 
+                         oninput="updateSpeakerField('${sp.id}', 'distance', this.value)"
+                         class="bg-transparent w-full focus:outline-none text-sm font-bold text-white mono">
+                  <span class="text-xs text-slate-500 font-bold uppercase">${state.unit}</span>
+                </div>
+              </div>
+
+              <!-- Haas delay adjustment -->
+              <div class="space-y-1">
+                <div class="flex justify-between items-center">
+                  <label class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Effet Haas (+ms)</label>
+                  <span class="text-xs font-semibold text-slate-300 mono">${sp.haas} ms</span>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-900 p-2 rounded-xl border border-brand-border">
+                  <input type="number" step="1" min="0" max="30" value="${sp.haas}" 
+                         oninput="updateSpeakerField('${sp.id}', 'haas', this.value)"
+                         class="bg-transparent w-full focus:outline-none text-sm font-bold text-white mono">
+                  <span class="text-xs text-slate-500 font-bold uppercase">ms</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Phase alignment & Quick controls block -->
+            <div class="bg-slate-900/60 p-3 rounded-xl border border-brand-border/50 pl-2">
+              <div class="flex items-center justify-between border-b border-brand-border pb-2 mb-2">
+                <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Aide calage de Phase (Déphasage)</span>
+                <!-- Phase Invert Toggle -->
+                <button onclick="updateSpeakerField('${sp.id}', 'phaseInverted', ${!sp.phaseInverted})" 
+                        class="flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-bold rounded-lg border transition-all ${sp.phaseInverted ? 'bg-brand-warning/20 border-brand-warning/40 text-brand-warning' : 'bg-slate-950 border-brand-border hover:border-slate-600 text-slate-400'}">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 100-6 3 3 0 000 6z" />
+                  </svg>
+                  ${sp.phaseInverted ? 'Ø Inversée' : 'Ø Normale'}
+                </button>
+              </div>
+
+              <!-- Phase shift across frequencies -->
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="bg-slate-950/60 p-2 rounded-lg border border-brand-border/20">
+                  <p class="text-[9px] text-slate-500 uppercase font-semibold">@ 63 Hz</p>
+                  <p id="phase-63-${sp.id}" class="text-xs font-bold text-slate-300 mono">0°</p>
+                </div>
+                <div class="bg-slate-950/60 p-2 rounded-lg border border-brand-border/20">
+                  <p class="text-[9px] text-slate-500 uppercase font-semibold">@ 80 Hz</p>
+                  <p id="phase-80-${sp.id}" class="text-xs font-bold text-slate-300 mono">0°</p>
+                </div>
+                <div class="bg-slate-950/60 p-2 rounded-lg border border-brand-border/20">
+                  <p class="text-[9px] text-slate-500 uppercase font-semibold">@ 100 Hz</p>
+                  <p id="phase-100-${sp.id}" class="text-xs font-bold text-slate-300 mono">0°</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Calculated Big Output Panel -->
+            <div class="space-y-1">
+              <div class="bg-slate-900 border border-brand-border p-3 rounded-xl flex items-center justify-between pl-2">
+                <div>
+                  <span class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">DELAY APPLIQUÉ</span>
+                  <p id="delayText-${sp.id}" class="text-xl sm:text-2xl font-extrabold text-white tracking-tight mono">
+                    0.00 ms
+                  </p>
+                </div>
+                <div class="text-right">
+                  <span class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">SAMPLES (${state.sampleRate / 1000}k)</span>
+                  <p id="samples-${sp.id}" class="text-xs font-bold text-brand-accent tracking-wide mono bg-brand-accent/5 px-2.5 py-1 rounded-lg border border-brand-accent/20 mt-0.5">
+                    0 smpl
+                  </p>
+                </div>
+              </div>
+              
+              <!-- Upstage Warning placeholder -->
+              <div id="amontWarning-${sp.id}"></div>
+            </div>
+
+          </div>
+        `;
+      });
+      container.innerHTML = html;
+
+      // Update calculations immediately on startup
+      state.speakers.forEach(sp => {
+        calculateCardMetrics(sp.id);
+      });
+
+      updateVisualizerOnly();
+    }
+
+    // Dynamic Visualizer Drawing
+    function updateVisualizerOnly() {
+      const visualizerContainer = document.getElementById('visualizerSpeakers');
+      if (!visualizerContainer) return;
+
+      if (state.speakers.length === 0) {
+        visualizerContainer.innerHTML = `<span class="text-xs text-slate-500">Ajouter des enceintes pour peupler l'aperçu scénique</span>`;
+        return;
+      }
+
+      // Find max distance to map relative proportions inside the visualizer box
+      const maxDistance = Math.max(...state.speakers.map(s => s.distance), 1);
+
+      let visHtml = '';
+      state.speakers.forEach((sp, i) => {
+        const isRef = sp.id === state.referenceId;
+        
+        // Compute relative left percentage
+        let percent = (sp.distance / maxDistance) * 80 + 10; // offset slightly for styling
+
+        // Accent coloring for visualizer dots
+        let dotColor = 'bg-brand-accent';
+        if (sp.type === 'sub') dotColor = 'bg-orange-500';
+        else if (sp.type === 'frontfill') dotColor = 'bg-cyan-500';
+        else if (sp.type === 'outfill') dotColor = 'bg-purple-500';
+        else if (sp.type === 'delay') dotColor = 'bg-pink-500';
+
+        if (isRef) dotColor = 'bg-brand-accent';
+
+        // Acoustic delay wave scaling simulation
+        visHtml += `
+          <div class="absolute flex flex-col items-center transition-all duration-500 ease-out" style="left: ${percent}%;">
+            <!-- Ripple Wave effect for active sound visual -->
+            <div class="relative flex items-center justify-center">
+              <span class="animate-ping absolute inline-flex h-8 w-8 rounded-full ${isRef ? 'bg-brand-accent/40' : dotColor + '/20'}"></span>
+              <div class="w-4.5 h-4.5 rounded-full ${isRef ? 'bg-brand-bg border-brand-accent' : 'bg-slate-950 border-transparent'} border-2 flex items-center justify-center shadow-md z-10">
+                <div class="w-2.5 h-2.5 rounded-full ${isRef ? 'bg-brand-accent' : dotColor}"></div>
+              </div>
+            </div>
+            <!-- Name Label -->
+            <span class="text-[9px] font-bold text-slate-300 mt-2 truncate max-w-[80px] bg-slate-900 border ${isRef ? 'border-brand-accent/50' : 'border-brand-border'} rounded px-1.5 py-0.5 whitespace-nowrap">
+              ${sp.name}
+            </span>
+            <!-- Real distance display -->
+            <span class="text-[8px] text-slate-500 font-mono">
+              ${sp.distance} ${state.unit}
+            </span>
+          </div>
+        `;
+      });
+
+      visualizerContainer.innerHTML = visHtml;
+    }
+  </script>
+
+</body>
+</html>
